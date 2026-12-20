@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yanbu Terminal — Vessel Discharge</title>
+<meta name="description" content="Daily executive report for a grain vessel discharging at Yanbu terminal. Shows the ship side-on with each cargo hold and the tonnage left in it, discharge progress, daily and hourly rates, day and night shifts, silo receipts, a full downtime log and the hourly operating log. Vessel discharge dashboard, cargo hold status, ship unloading report.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#0e1418);--card:light-dark(#ffffff,#161e24);--ink:light-dark(#10181d,#e6ecef);--mute:light-dark(#5b6872,#93a1ab);--line:light-dark(#d9dfe3,#26323a);--sea:#0b3346;--sea2:#072433;--red:#d6352b;--gold:#e0a82e;--blue:#2f6f9f;--night:#8fb3cc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.n{font-family:"Inter Tight",Inter,sans-serif}.n{font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+h2{font-size:20px;line-height:1.2;margin:0 0 2px;font-weight:600}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tfoot td{font-weight:600}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t.tHead||t).rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(180deg,var(--sea),var(--sea2));color:#eaf2f6}
+.bar1{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-block:14px}
+.brand{font:700 18px/1 "Inter Tight";letter-spacing:.02em}.brand span{color:#9fb6c3;font-weight:500;margin-left:10px}
+.acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px;background:#ffffff1a;color:#fff}
+.pill i{width:9px;height:9px;border-radius:50%;background:#7fd1a8;animation:pulse 1.8s infinite}
+.pill.stop i{background:var(--red)}.pill.done i{background:var(--gold);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+.upd{background:var(--gold);color:#1b1404;border:0;border-radius:10px;padding:10px 16px;font-weight:700;min-height:44px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-top:1px solid #ffffff1f}
+nav.tabs a{flex:none;color:#b9ccd6;text-decoration:none;padding:13px 16px;font-weight:600;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a.on{color:#fff;border-color:var(--gold)}
+nav.tabs a:hover{color:#fff}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px 22px;padding-block:20px 6px}
+.meta small{display:block;color:#9fb6c3;font-size:12px}
+.meta b{display:block;color:#fff;font:600 16px/1.3 "Inter Tight"}
+.meta .v1 b{font-size:24px}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div class="bar1">
+   <div class="brand">YANBU TERMINAL<span>Vessel discharge · daily executive report</span></div>
+   <div class="acts"><span class="pill" id="status"><i></i><span>—</span></span><button class="upd" id="openUpd" hidden>Update data</button></div>
+  </div>
+  <div class="meta" id="meta"></div>
+ </div>
+
+<style>
+.headline{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:end;padding-block:14px 4px}
+.headline h1{font-size:clamp(26px,3.8vw,42px);line-height:1.1;margin:0;color:#fff}
+.headline p{margin:8px 0 0;color:#b9ccd6;max-width:64ch}
+.big{text-align:right}.big .pct{font:700 clamp(54px,8vw,96px)/.9 "Inter Tight";color:var(--gold)}
+.big .of{color:#b9ccd6;font-size:15px;margin-top:6px}
+.pbar{height:10px;border-radius:6px;background:#ffffff22;overflow:hidden;margin-top:12px}.pbar span{display:block;height:100%;background:var(--gold)}
+@media(max-width:760px){.headline{grid-template-columns:1fr}.big{text-align:left}}
+.shipwrap{overflow-x:auto;margin-top:18px}
+.shipbox{min-width:640px;max-width:1240px;margin:0 auto;padding-inline:20px}
+.ship{position:relative;height:250px}
+.hull{position:absolute;inset:auto 0 0 0;height:150px;background:linear-gradient(180deg,#2a3a45 0 61%,#fff 61% 62.4%,#9e2a22 62.4% 100%);clip-path:polygon(0 0,100% 0,100% 60%,97% 100%,8% 100%,4% 55%)}
+.deck{position:absolute;inset:auto 0 150px 0;height:6px;background:#c9d1d6}
+.bridge{position:absolute;bottom:156px;right:2.5%;width:11%;height:90px;background:#e9edf0;border-radius:4px 4px 0 0}
+.bridge::before,.bridge::after{content:"";position:absolute;inset:14px 10% auto;height:10px;background:repeating-linear-gradient(90deg,#20303a 0 8px,transparent 8px 13px)}
+.bridge::after{top:34px;height:8px}
+.funnel{position:absolute;bottom:246px;right:5.5%;width:4%;height:30px;background:linear-gradient(180deg,#20303a 0 30%,var(--red) 30% 55%,#e9edf0 55%)}
+.holds{position:absolute;inset:auto 0 22px 0;height:205px;display:flex;gap:1.6%;padding-inline:9% 15%;align-items:flex-end}
+.hold{flex:1;position:relative;height:100%}
+.cav{position:absolute;inset:auto 0 0 0;height:124px;background:#0f1a20;border:3px solid #c9d1d6;border-top:0;border-radius:0 0 6px 6px;overflow:hidden}
+.fill{position:absolute;inset:auto 0 0 0;background:var(--g);background-image:radial-gradient(#0000002a 1px,transparent 1.6px),radial-gradient(#ffffff33 1px,transparent 1.6px);background-size:7px 7px,9px 9px;background-position:0 0,3px 4px;transition:height .8s}
+.fill::before{content:"";position:absolute;inset:-6px 0 auto;height:12px;background:inherit;border-radius:50% 50% 0 0/100% 100% 0 0}
+.qtag{position:absolute;inset:auto 0 8px 0;text-align:center;color:#fff;font:700 15px "Inter Tight";text-shadow:0 1px 3px #000c}
+.lid{position:absolute;left:-4%;right:-4%;bottom:124px;height:12px;background:#4f6470;border-radius:3px}
+.hold.on .lid{transform:translateY(-14px) rotate(6deg);background:#6b7f8a}
+.crane{display:none;position:absolute;bottom:150px;left:22%;width:4px;height:56px;background:#f0c24b}
+.crane::before{content:"";position:absolute;top:0;right:-2px;width:46px;height:4px;background:#f0c24b;transform-origin:right;transform:rotate(18deg)}
+.crane::after{content:"";position:absolute;top:-2px;right:30px;width:2px;height:62px;background:#cfd8dd;animation:grab 2.4s ease-in-out infinite}
+.hold.on .crane{display:block}
+@keyframes grab{50%{height:96px}}
+.hname{position:absolute;top:0;inset-inline:0;text-align:center;font:700 15px "Inter Tight";color:#fff}
+.hold.on .hname::after{content:" ● working";color:#7fd1a8;font-size:12px}
+.sea{height:46px;background:radial-gradient(ellipse 30px 7px at 30px 0,#ffffff22 60%,transparent 62%) 0 6px/60px 14px repeat-x,linear-gradient(180deg,#0e4a66,#072433);margin-top:-16px;position:relative}
+.cards{display:flex;gap:1.6%;padding-inline:9% 15%;padding-block:12px 18px}
+.hc{flex:1;background:#ffffff10;border:1px solid #ffffff22;border-radius:10px;padding:8px 10px;font-size:13px;color:#b9ccd6}
+.hc b{display:block;color:#fff;font:700 19px "Inter Tight"}
+.mb{height:5px;border-radius:3px;background:#ffffff22;margin-top:6px;overflow:hidden}.mb span{display:block;height:100%;background:var(--gold)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:#b9ccd6;padding-bottom:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+ <div class="wrap headline">
+  <div><h1 id="title">—</h1><p id="lede"></p></div>
+  <div class="big"><div class="pct n" id="pct">—</div><div class="of n" id="pctOf"></div><div class="pbar"><span id="pctBar" style="width:0"></span></div></div>
+ </div>
+ <div class="shipwrap" aria-label="Vessel cargo holds">
+  <div class="shipbox">
+   <div class="ship"><div class="funnel"></div><div class="bridge"></div><div class="deck"></div><div class="hull"></div><div class="holds" id="holds"></div></div>
+   <div class="sea"></div>
+   <div class="cards" id="hcards"></div>
+  </div>
+ </div>
+ <div class="wrap legend" id="legend"></div>
+ <div class="wrap"><nav class="tabs" aria-label="Sections"><a href="#overview" data-v="overview">Overview</a><a href="#cargo" data-v="cargo">Cargo Holds</a><a href="#downtime" data-v="downtime">Downtime Log</a><a href="#hourly" data-v="hourly">Hourly Log</a><a href="#silos" data-v="overview">Silos</a></nav></div>
+</header>
+
+<style>
+main{padding-block:22px 10px}
+.view{display:none}.view.on{display:block}
+.notice{background:light-dark(#fff6e3,#2a2414);border:1px solid light-dark(#f0d9a6,#4a3d1c);border-radius:12px;padding:12px 16px;font-size:14px;margin-bottom:18px}
+.notice b{display:block;margin-bottom:4px}.notice ol{margin:0;padding-left:20px}.notice li{margin:3px 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.k small{display:block;color:var(--mute);font-size:13px}
+.k b{display:block;font:700 26px/1.2 "Inter Tight";margin-top:4px}
+.k span{font-size:13px;color:var(--mute)}
+.k.alert b{color:var(--red)}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.k b{font-size:21px}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+@media(max-width:880px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.grid2 .card{margin:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:600;color:var(--mute);text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.r,th.r{text-align:right}
+tfoot td{font-weight:600;border-bottom:0}
+.pb{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:60px}.pb span{display:block;height:100%}
+.vchart{display:flex;align-items:flex-end;gap:8px;height:220px;padding-top:22px;border-bottom:1px solid var(--line)}
+.vcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+.vcol .v{position:absolute;top:-20px;inset-inline:-10px;text-align:center;font-size:12px;font-weight:600}
+.xl{display:flex;gap:8px;margin-top:6px}.xl div{flex:1;text-align:center;font-size:12px;color:var(--mute);line-height:1.3;white-space:nowrap}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hb{display:grid;grid-template-columns:minmax(90px,32%) minmax(0,1fr) auto;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.hb .t{height:22px;background:var(--line);border-radius:5px;overflow:hidden}.hb .t span{display:block;height:100%;border-radius:5px}
+.split{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:6px 0 4px}
+.split div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:13px}
+.sel{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sel button,.sel select{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:44px;font-size:16px}
+.sel button.on{background:var(--sea);color:#fff;border-color:var(--sea)}
+.hcard{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.hk{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;border-top:5px solid var(--g)}
+.hk h3{margin:0 0 2px;font-size:20px}
+.hk dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:14px}
+.hk dt{color:var(--mute)}.hk dd{margin:0;text-align:right;font-weight:600}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
+</style>
+<main class="wrap">
+
+<div class="view" id="v-overview">
+ <div class="notice" id="notes" hidden></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid2">
+  <div class="card">
+   <h2>Daily discharge</h2><p class="sub">Each report day runs 08:00 to 08:00 (AST), stacked by shift, in MT.</p>
+   <div class="vchart" id="dchart"></div><div class="xl" id="dx"></div>
+   <div class="key"><span><i style="background:var(--blue)"></i>Day shift 08:00–20:00</span><span><i style="background:var(--night)"></i>Night shift 20:00–08:00</span></div>
+  </div>
+  <div class="card">
+   <h2>Day vs night shift</h2><p class="sub">Share of all discharged tonnage, and downtime per shift.</p>
+   <div id="shift"></div>
+  </div>
+ </div>
+ <div class="card">
+  <h2>Hourly discharge rate</h2><p class="sub" id="hsub">MT per hour for every reported hour, coloured by hatch. Red marks under the bars are stoppages.</p>
+  <div id="hread" style="font-size:14px;min-height:22px;font-weight:600"></div>
+  <div class="vchart" id="hchart" style="gap:1px;height:200px"></div>
+  <div class="xl" id="hx" style="gap:1px"></div>
+  <div class="key" id="hkey"></div>
+ </div>
+ <div class="grid2">
+  <div class="card"><h2>Downtime by category</h2><p class="sub" id="dtsub"></p><div id="dtcat"></div><h3 style="font-size:16px;margin:20px 0 4px">Biggest causes</h3><div id="dtcause"></div></div>
+  <div class="card" id="silos"><h2>Silo receipts</h2><p class="sub">Tonnage sent to each silo. Hours split between two silos are shown as a pair.</p><div id="silobars"></div></div>
+ </div>
+ <div class="card">
+  <h2>Daily report summary</h2><p class="sub">One line per report day.</p>
+  <div class="scroll"><table class="stack" id="dtab"></table></div>
+ </div>
+</div>
+
+<div class="view" id="v-cargo">
+ <div class="card">
+  <h2>Hatch progress</h2><p class="sub">Planned B/L quantity per hatch against what has been discharged.</p>
+  <div class="scroll"><table class="stack" id="htab"></table></div>
+ </div>
+ <div class="hcard" id="hdetail"></div>
+</div>
+
+<div class="view" id="v-downtime">
+ <div class="card">
+  <h2>Downtime log</h2><p class="sub" id="lsub"></p>
+  <div class="sel"><label for="fcat" style="align-self:center;font-size:14px;color:var(--mute)">Category</label><select id="fcat"></select></div>
+  <div class="scroll"><table class="stack" id="ltab"></table></div>
+ </div>
+</div>
+
+<div class="view" id="v-hourly">
+ <div class="card">
+  <h2>Hourly operating log</h2><p class="sub">Every hourly row from the daily report, exactly as entered.</p>
+  <div class="sel" id="dsel"></div>
+  <div class="scroll"><table id="otab" style="min-width:1000px"></table></div>
+ </div>
+</div>
+</main>
+
+<style>
+footer{color:var(--mute);font-size:13px;padding:10px 0 40px}
+.dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dlg.open{display:flex}
+.dlg .in{background:var(--card);color:var(--ink);border-radius:16px;max-width:520px;width:100%;padding:22px;max-height:90vh;overflow:auto}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer;margin:14px 0}
+.drop input{display:block;margin:10px auto 0;font-size:16px;max-width:100%}
+.btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:10px 16px;min-height:44px}
+.btn.pri{background:var(--sea);color:#fff;border-color:var(--sea)}
+.msg{font-size:14px;margin-top:10px}
+</style>
+<div class="wrap"><footer id="foot"></footer></div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+ <div class="in">
+  <h2 id="dlgT">Update vessel data</h2>
+  <p class="sub" style="margin:0">Choose the saved daily report (.xlsm or .xlsx). The page previews it here, then gives you a new data.json to put on your site.</p>
+  <label class="drop" for="file">Choose or drop the report file<input type="file" id="file" accept=".xlsm,.xlsx"></label>
+  <div id="prev" class="msg"></div>
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn pri" id="pub" disabled>Download data.json</button><button class="btn" id="cls">Close</button></div>
+ </div>
+</div>
+
+<script type="application/json" id="seed">{"v":1,"fileName":"yanbu-daily-vessel-report.xlsm","uploadedAt":"2026-12-20T12:20:08.544Z","setup":{"vessel":"MV SEAHUNTER","voyage":"","product":"Corn","firstDate":"2026-12-10","start":"2026-12-11T01:05","end":"2026-12-19T11:30","bl":59030.885,"plan":[8695.55,12886.41,12591.8,13085.71,11771.43,null,null]},"days":[{"name":"Blank First day","rows":[{"slot":"0800 to 0900","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0900 to 1000","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1000 to 1100","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1100 to 1200","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1200 to 1300","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1300 to 1400","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1400 to 1500","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1500 to 1600","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1600 to 1700","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1700 to 1800","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1800 to 1900","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1900 to 2000","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2000 to 2100","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2100 to 2200","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2200 to 2300","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2300 to 2400","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2400 to 0100","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0100 to 0200","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":160.387,"flow":"~420","amp":"162","spd":"60&70%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"Unloading Started on 11.12.2026 @013:05 Hrs.","cat":""},{"slot":"0200 to 0300","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":495.683,"flow":"~689","amp":"211","spd":"75%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0300 to 0400","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":501.283,"flow":"~701","amp":"211","spd":"80%","lvl":"High","op":"Oday","from":"03:50","to":"04:00","dt":10,"rem":"","cat":""},{"slot":"0400 to 0500","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":13.999,"flow":"_","amp":"_","spd":"_","lvl":"","op":"Oday","from":"04:00","to":"05:00","dt":60,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"_","amp":"_","spd":"_","lvl":"","op":"Oday","from":"05:00","to":"06:00","dt":60,"rem":"","cat":""},{"slot":"0600 to 0700","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":420.076,"flow":"~730","amp":"220","spd":"80%","lvl":"High","op":"Oday","from":"06:00","to":"06:20","dt":20,"rem":"Abnormal noise from the S/U conveyor; maintenance inspection carried out.","cat":"Maintenance"},{"slot":"0700 to 0800","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":173.622,"flow":"~709","amp":"216","spd":"80%","lvl":"High","op":"Oday","from":"07:05","to":"08:00","dt":55,"rem":"Unloading stopped due to the end of the operator's duty shift.","cat":"Operation"}]},{"name":"Blank Second Day","rows":[{"slot":"0800 to 0900","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":196.032,"flow":"~700","amp":"215","spd":"75%","lvl":"High","op":"Hussam","from":"08:00","to":"08:27","dt":27,"rem":"unloding start after stop 08:27","cat":"Operation"},{"slot":"0900 to 1000","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":565.669,"flow":"~680","amp":"220","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1000 to 1100","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":596.499,"flow":"~700","amp":"220","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1100 to 1200","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":540.469,"flow":"~700","amp":"220","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1200 to 1300","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":551.718,"flow":"~710","amp":"222","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1300 to 1400","grain":"Corn","hatch":"3","hn":3,"silo":"11","q":406.033,"flow":"~300-710","amp":"~89-220","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1400 to 1500","grain":"Corn","hatch":"3","hn":3,"silo":"10&10","q":456.495,"flow":"~662-710","amp":"213","spd":"75%","lvl":"High","op":"Hussam","from":"14:08","to":"14:21","dt":13,"rem":"Change From S11 to S10","cat":"Operation"},{"slot":"1500 to 1600","grain":"Corn","hatch":"3","hn":3,"silo":"10","q":613.289,"flow":"~730","amp":"222","spd":"75%","lvl":"Medium","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1600 to 1700","grain":"Corn","hatch":"3","hn":3,"silo":"10","q":464.892,"flow":"~700","amp":"225","spd":"75%","lvl":"Medium","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1700 to 1800","grain":"Corn","hatch":"3","hn":3,"silo":"10","q":476.09,"flow":"~660","amp":"210","spd":"70&75","lvl":"Medium","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1800 to 1900","grain":"Corn","hatch":"3","hn":3,"silo":"10","q":369.64,"flow":"~600","amp":"206","spd":"70&75%","lvl":"Medium","op":"Hussam","from":"18:28","to":"19:00","dt":32,"rem":"Change Hatch From H3 to H1","cat":"Operation"},{"slot":"1900 to 2000","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"19:00","to":"20:00","dt":60,"rem":"","cat":"Other"},{"slot":"2000 to 2100","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"20:00","to":"21:00","dt":60,"rem":"","cat":"Other"},{"slot":"2100 to 2200","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"21:00","to":"22:00","dt":60,"rem":"","cat":"Other"},{"slot":"2200 to 2300","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"22:00","to":"23:00","dt":60,"rem":"","cat":"Other"},{"slot":"2300 to 2400","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"23:00","to":"00:00","dt":60,"rem":"","cat":"Other"},{"slot":"2400 to 0100","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"00:00","to":"01:00","dt":60,"rem":"","cat":"Other"},{"slot":"0100 to 0200","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"01:00","to":"02:00","dt":60,"rem":"","cat":"Other"},{"slot":"0200 to 0300","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":221.259,"flow":"~585","amp":"211","spd":"60&70%","lvl":"High","op":"Oday","from":"02:00","to":"02:05","dt":5,"rem":"","cat":"Other"},{"slot":"0300 to 0400","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":523.671,"flow":"~740","amp":"224","spd":"80%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0400 to 0500","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":560.079,"flow":"~752","amp":"227","spd":"80%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":448.068,"flow":"~709","amp":"214","spd":"80%","lvl":"High","op":"Oday","from":"05:40","to":"05:56","dt":16,"rem":"S/U stopped due to a sensor(high-level) issue with the conveyor gate.(Elc.)","cat":"Maintenance"},{"slot":"0600 to 0700","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":162.42,"flow":"~677","amp":"220","spd":"80%","lvl":"High","op":"Oday","from":"06:12","to":"06:50","dt":38,"rem":"S/U stopped due to a sensor(high-level) issue with the conveyor gate.(Elc.)","cat":"Maintenance"},{"slot":"0700 to 0800","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":543.273,"flow":"~754","amp":"227","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""}]},{"name":"Day 03","rows":[{"slot":"0800 to 0900","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":655.286,"flow":"~750","amp":"228","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0900 to 1000","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":658.099,"flow":"~750","amp":"228","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1000 to 1100","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":509.665,"flow":"~700","amp":"218","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1100 to 1200","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":604.867,"flow":"~750","amp":"228","spd":"75%","lvl":"High","op":"Hussam","from":"11:58","to":"12:00","dt":2,"rem":"Change Hatch From H1 to H5 + Change From S10 to S11","cat":""},{"slot":"1200 to 1300","grain":"Corn","hatch":"1","hn":1,"silo":"10","q":89.612,"flow":"~700","amp":"218","spd":"75%","lvl":"High","op":"Hussam","from":"12:00","to":"13:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"1300 to 1400","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Hussam","from":"13:00","to":"14:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"1400 to 1500","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Hussam","from":"14:00","to":"15:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"1500 to 1600","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Hussam","from":"15:00","to":"16:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"1600 to 1700","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Hussam","from":"16:00","to":"17:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"1700 to 1800","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Hussam","from":"17:00","to":"18:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"1800 to 1900","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Hussam","from":"18:00","to":"19:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"1900 to 2000","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"19:00","to":"20:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"2000 to 2100","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"20:00","to":"21:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"2100 to 2200","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"21:00","to":"22:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"2200 to 2300","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"Oday","from":"22:00","to":"23:00","dt":60,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"2300 to 2400","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":126.006,"flow":"~645","amp":"215","spd":"70&75%","lvl":"High","op":"Oday","from":"23:00","to":"23:23","dt":23,"rem":"Discharge stopped by the Captain due to vessel shifting.(Oth.)","cat":"Other"},{"slot":"2400 to 0100","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":504.134,"flow":"~677","amp":"210","spd":"75%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0100 to 0200","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":428.495,"flow":"~628","amp":"209","spd":"75%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0200 to 0300","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":273.344,"flow":"~601","amp":"205","spd":"75%","lvl":"High","op":"Oday","from":"02:38","to":"03:00","dt":22,"rem":"Air compressor tripped.","cat":"Maintenance"},{"slot":"0300 to 0400","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":78.86,"flow":"~583","amp":"213","spd":"75%","lvl":"High","op":"Oday","from":"03:00","to":"03:40","dt":40,"rem":"Air compressor tripped.","cat":"Maintenance"},{"slot":"0400 to 0500","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":554.447,"flow":"~693","amp":"214","spd":"75%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":604.899,"flow":"~734","amp":"220","spd":"75%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0600 to 0700","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":646.917,"flow":"~745","amp":"219","spd":"75%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0700 to 0800","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":632.875,"flow":"~749","amp":"220","spd":"75%","lvl":"High","op":"Hussam","from":"","to":"","dt":0,"rem":"","cat":""}]},{"name":"Day 04","rows":[{"slot":"0800 to 0900","grain":"Corn","hatch":"5","hn":5,"silo":"11","q":638.475,"flow":"~730","amp":"228","spd":"75%","lvl":"Medium","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0900 to 1000","grain":"Corn","hatch":"5","hn":5,"silo":"11&10","q":453.688,"flow":"~610","amp":"206","spd":"78  75   60%","lvl":"Medium","op":"Anas","from":"09:23","to":"09:36","dt":13,"rem":"Change From S11 to S10","cat":"Operation"},{"slot":"1000 to 1100","grain":"Corn","hatch":"5","hn":5,"silo":"10","q":596.459,"flow":"~700","amp":"218","spd":"78%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1100 to 1200","grain":"Corn","hatch":"5","hn":5,"silo":"10","q":467.671,"flow":"~700","amp":"~218","spd":"78%","lvl":"Medium","op":"Anas","from":"11:33","to":"11:55","dt":22,"rem":"Change From H5 to H2","cat":"Operation"},{"slot":"1200 to 1300","grain":"Corn","hatch":"2","hn":2,"silo":"10","q":470.452,"flow":"~660","amp":"203","spd":"50&60&70&75&76%","lvl":"High","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1300 to 1400","grain":"Corn","hatch":"2","hn":2,"silo":"10","q":621.692,"flow":"~710","amp":"222","spd":"77%","lvl":"High","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1400 to 1500","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":445.263,"flow":"~590","amp":"~200","spd":"75%","lvl":"High","op":"Anas","from":"14:03","to":"14:16","dt":13,"rem":"Change From S10 to S9","cat":"Operation"},{"slot":"1500 to 1600","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":246.443,"flow":"~460","amp":"~197","spd":"75&70%60","lvl":"High","op":"Anas","from":"15:12","to":"15:36","dt":24,"rem":"Air compressor Check","cat":"Maintenance"},{"slot":"1600 to 1700","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":599.286,"flow":"~710","amp":"~222","spd":"77%","lvl":"High","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1700 to 1800","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":658.12,"flow":"~740","amp":"~227","spd":"77%","lvl":"High","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1800 to 1900","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":652.513,"flow":"~730","amp":"~227","spd":"77%","lvl":"High","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1900 to 2000","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":627.321,"flow":"~740","amp":"227","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2000 to 2100","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":613.311,"flow":"710","amp":"220","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2100 to 2200","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":574.115,"flow":"648","amp":"201","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2200 to 2300","grain":"Corn","hatch":"2","hn":2,"silo":"9","q":476.083,"flow":"700","amp":"214","spd":"77%","lvl":"High","op":"Oday","from":"22:33","to":"22:48","dt":15,"rem":"Hatch changeover from Hatch #2 to Hatch #4.","cat":"Operation"},{"slot":"2300 to 2400","grain":"Corn","hatch":"4","hn":4,"silo":"9","q":464.859,"flow":"558","amp":"217","spd":"70-75%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2400 to 0100","grain":"Corn","hatch":"4","hn":4,"silo":"9","q":602.103,"flow":"725","amp":"220","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0100 to 0200","grain":"Corn","hatch":"4","hn":4,"silo":"9","q":501.27,"flow":"725","amp":"217","spd":"77%","lvl":"High","op":"Oday","from":"01:20","to":"01:32","dt":12,"rem":"BE01 Breaker Tripped (Elc.)","cat":"Maintenance"},{"slot":"0200 to 0300","grain":"Corn","hatch":"4","hn":4,"silo":"9","q":378.055,"flow":"709","amp":"224","spd":"77%","lvl":"High","op":"Oday","from":"02:11","to":"02:33","dt":22,"rem":"S/U Operator break.","cat":"Operation"},{"slot":"0300 to 0400","grain":"Corn","hatch":"4","hn":4,"silo":"8","q":677.707,"flow":"726","amp":"230","spd":"77%","lvl":"High","op":"Oday","from":"03:47","to":"04:00","dt":13,"rem":"Silo #9 reached High Level (HL). Switched to Silo #8.","cat":"Operation"},{"slot":"0400 to 0500","grain":"Corn","hatch":"4","hn":4,"silo":"8","q":473.28,"flow":"701","amp":"225","spd":"75-77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"Corn","hatch":"4","hn":4,"silo":"8","q":571.292,"flow":"754","amp":"227","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0600 to 0700","grain":"Corn","hatch":"4","hn":4,"silo":"8","q":674.912,"flow":"736","amp":"227","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0700 to 0800","grain":"Corn","hatch":"4","hn":4,"silo":"8","q":498.437,"flow":"725","amp":"214","spd":"50-77%","lvl":"High","op":"Anas","from":"07:29","to":"07:42","dt":13,"rem":"S/U stopped to close the leakage at the headhouse.","cat":"Maintenance"}]},{"name":"Day 05","rows":[{"slot":"0800 to 0900","grain":"","hatch":"","hn":0,"silo":"8","q":215.615,"flow":"650","amp":"200","spd":"77%","lvl":"High","op":"Anas","from":"08:00","to":"08:26","dt":26,"rem":"Spout leak","cat":"Maintenance"},{"slot":"0900 to 1000","grain":"","hatch":"","hn":0,"silo":"8","q":613.307,"flow":"700","amp":"220","spd":"77%","lvl":"High","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1000 to 1100","grain":"","hatch":"","hn":0,"silo":"8","q":467.684,"flow":"700","amp":"220","spd":"77%","lvl":"Medium","op":"Anas","from":"10:19","to":"10:32","dt":13,"rem":"Transfferd hatch from 4 to hatch 3","cat":"Operation"},{"slot":"1100 to 1200","grain":"","hatch":"","hn":0,"silo":"8","q":25.217,"flow":"40","amp":"90","spd":"77%","lvl":"High","op":"Anas","from":"10:54","to":"11:00","dt":6,"rem":"BE 1 & 2 blockage","cat":"Maintenance"},{"slot":"1200 to 1300","grain":"","hatch":"","hn":0,"silo":"8","q":2.793,"flow":"10","amp":"89","spd":"","lvl":"High","op":"Anas","from":"11:00","to":"12:00","dt":60,"rem":"BE 1 & 2 blockage","cat":"Maintenance"},{"slot":"1300 to 1400","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"12:00","to":"13:00","dt":60,"rem":"BE 1 & 2 blockage","cat":"Maintenance"},{"slot":"1400 to 1500","grain":"","hatch":"","hn":0,"silo":"1","q":58.79,"flow":"250","amp":"180","spd":"50/60/77","lvl":"Medium","op":"Anas","from":"13:00","to":"14:39","dt":99,"rem":"BE 1 & 2 blockage","cat":"Maintenance"},{"slot":"1500 to 1600","grain":"","hatch":"","hn":0,"silo":"1","q":532.102,"flow":"620","amp":"220","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1600 to 1700","grain":"","hatch":"","hn":0,"silo":"1","q":543.264,"flow":"600","amp":"200","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1700 to 1800","grain":"","hatch":"","hn":0,"silo":"1","q":554.44,"flow":"590","amp":"200","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1800 to 1900","grain":"","hatch":"","hn":0,"silo":"1","q":506.878,"flow":"600","amp":"220","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1900 to 2000","grain":"","hatch":"","hn":0,"silo":"1","q":372.449,"flow":"500","amp":"210","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2000 to 2100","grain":"","hatch":"","hn":0,"silo":"1","q":350.063,"flow":"500","amp":"200","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2100 to 2200","grain":"","hatch":"","hn":0,"silo":"1","q":305.235,"flow":"500","amp":"200","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2200 to 2300","grain":"","hatch":"","hn":0,"silo":"1","q":156.853,"flow":"300","amp":"190","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2300 to 2400","grain":"","hatch":"","hn":0,"silo":"1","q":215.63,"flow":"300","amp":"190","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2400 to 0100","grain":"","hatch":"","hn":0,"silo":"1","q":109.211,"flow":"300","amp":"190","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0100 to 0200","grain":"","hatch":"","hn":0,"silo":"1","q":5.606,"flow":"300","amp":"190","spd":"77%","lvl":"Medium","op":"Oday","from":"01:10","to":"02:00","dt":50,"rem":"marine leg inspection and lfting loader to hatch 3","cat":"Operation"},{"slot":"0200 to 0300","grain":"","hatch":"","hn":0,"silo":"1","q":165.175,"flow":"200","amp":"158","spd":"77%","lvl":"Low","op":"Oday","from":"02:00","to":"02:10","dt":10,"rem":"marine leg inspection and lfting loader to hatch 3","cat":"Operation"},{"slot":"0300 to 0400","grain":"","hatch":"","hn":0,"silo":"1","q":226.85,"flow":"356","amp":"160","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0400 to 0500","grain":"","hatch":"","hn":0,"silo":"1","q":277.254,"flow":"300","amp":"157","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"","hatch":"","hn":0,"silo":"1","q":369.664,"flow":"486","amp":"180","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0600 to 0700","grain":"","hatch":"","hn":0,"silo":"1","q":324.846,"flow":"486","amp":"180","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0700 to 0800","grain":"","hatch":"","hn":0,"silo":"1","q":187.634,"flow":"300","amp":"180","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""}]},{"name":"Day 06","rows":[{"slot":"0800 to 0900","grain":"Corn","hatch":"3","hn":3,"silo":"1","q":123.217,"flow":"100","amp":"140","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0900 to 1000","grain":"Corn","hatch":"3","hn":3,"silo":"1","q":22.395,"flow":"50","amp":"95","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1000 to 1100","grain":"Corn","hatch":"3&5","hn":3,"silo":"1","q":11.207,"flow":"20","amp":"90","spd":"77%","lvl":"Low","op":"Anas","from":"10:29","to":"10:44","dt":15,"rem":"Finished hatch 3 , traveled to hatch 5","cat":"Operation"},{"slot":"1100 to 1200","grain":"Corn","hatch":"5","hn":5,"silo":"1","q":630.093,"flow":"600","amp":"215","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1200 to 1300","grain":"Corn","hatch":"5","hn":5,"silo":"1","q":630.08,"flow":"680","amp":"218","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1300 to 1400","grain":"Corn","hatch":"5","hn":5,"silo":"1","q":635.624,"flow":"680","amp":"219","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1400 to 1500","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":327.661,"flow":"670","amp":"216","spd":"77%","lvl":"Medium","op":"Anas","from":"02:04","to":"02:22","dt":18,"rem":"Silo 1 reached high level , moved to silo 8","cat":"Operation"},{"slot":"1500 to 1600","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":574.057,"flow":"580","amp":"200","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1600 to 1700","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":562.881,"flow":"580","amp":"200","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1700 to 1800","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":394.858,"flow":"400","amp":"200","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1800 to 1900","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":254.861,"flow":"350","amp":"180","spd":"77%","lvl":"Medium","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1900 to 2000","grain":"Corn","hatch":"5&1","hn":5,"silo":"8","q":39.22,"flow":"350","amp":"180","spd":"77%","lvl":"Medium","op":"Oday","from":"07:24","to":"07:42","dt":18,"rem":"travel from hatch 5 to hatch 1","cat":"Operation"},{"slot":"2000 to 2100","grain":"Corn","hatch":"1","hn":1,"silo":"8","q":89.602,"flow":"350","amp":"180","spd":"77%","lvl":"Medium","op":"Oday","from":"20:20","to":"20:45","dt":25,"rem":"BC02 BC EMG pulled","cat":"Other"},{"slot":"2100 to 2200","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":134.421,"flow":"260","amp":"134","spd":"77%","lvl":"Low","op":"Oday","from":"20:45","to":"21:10","dt":25,"rem":"travel from hatch 1 to hatch 5","cat":"Operation"},{"slot":"2200 to 2300","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":179.233,"flow":"260","amp":"180","spd":"77%","lvl":"Low","op":"Oday","from":"10:52","to":"11:00","dt":8,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"2300 to 2400","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":45.615,"flow":"260","amp":"180","spd":"77%","lvl":"Low","op":"Oday","from":"11:00","to":"12:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"2400 to 0100","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"00:00","to":"01:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"0100 to 0200","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"01:00","to":"02:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"0200 to 0300","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"02:00","to":"03:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"0300 to 0400","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"03:00","to":"04:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"0400 to 0500","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"04:00","to":"05:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"0500 to 0600","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"05:00","to":"06:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"0600 to 0700","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"06:00","to":"07:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"},{"slot":"0700 to 0800","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"07:00","to":"08:00","dt":60,"rem":"found a matel in SU ( damage , marine leg , boom )","cat":"Maintenance"}]},{"name":"Day 07","rows":[{"slot":"0800 to 0900","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"08:00","to":"09:00","dt":60,"rem":"Marine Maintenance","cat":"Maintenance"},{"slot":"0900 to 1000","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"09:00","to":"10:00","dt":60,"rem":"Marine Maintenance","cat":"Maintenance"},{"slot":"1000 to 1100","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"10:00","to":"11:00","dt":60,"rem":"Marine Maintenance","cat":"Maintenance"},{"slot":"1100 to 1200","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"11:00","to":"12:00","dt":60,"rem":"Marine Maintenance","cat":"Maintenance"},{"slot":"1200 to 1300","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"12:00","to":"13:00","dt":60,"rem":"Marine Maintenance","cat":"Maintenance"},{"slot":"1300 to 1400","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"13:00","to":"14:00","dt":60,"rem":"Marine Maintenance","cat":"Maintenance"},{"slot":"1400 to 1500","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"14:00","to":"15:00","dt":60,"rem":"Marine Maintenance","cat":"Maintenance"},{"slot":"1500 to 1600","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":138.009,"flow":"580","amp":"200","spd":"50/60/77%","lvl":"Low","op":"Anas","from":"15:00","to":"15:28","dt":28,"rem":"Marine Maintenance","cat":"Maintenance"},{"slot":"1600 to 1700","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":526.458,"flow":"590","amp":"205","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1700 to 1800","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":254.842,"flow":"280","amp":"185","spd":"77%","lvl":"Low","op":"Anas","from":"17:30","to":"18:00","dt":30,"rem":"Compressor maintenance","cat":"Maintenance"},{"slot":"1800 to 1900","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":168.032,"flow":"300","amp":"190","spd":"77%","lvl":"Low","op":"Anas","from":"18:00","to":"18:12","dt":12,"rem":"Compressor maintenance","cat":"Maintenance"},{"slot":"1900 to 2000","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":196.033,"flow":"100","amp":"110","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2000 to 2100","grain":"Corn","hatch":"5","hn":5,"silo":"8","q":16.798,"flow":"46","amp":"100","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2100 to 2200","grain":"Corn","hatch":"5+1","hn":5,"silo":"8","q":84.033,"flow":"400","amp":"150","spd":"77%","lvl":"Medium","op":"Oday","from":"21:08","to":"21:30","dt":22,"rem":"Completion of Hatch 5 and transition to Hatch 1","cat":"Operation"},{"slot":"2200 to 2300","grain":"Corn","hatch":"1","hn":1,"silo":"8+7","q":226.822,"flow":"452","amp":"190","spd":"77%","lvl":"Medium","op":"Oday","from":"22:00","to":"22:12","dt":12,"rem":"Silo8 full Change to S7","cat":"Operation"},{"slot":"2300 to 2400","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":226.823,"flow":"452","amp":"190","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2400 to 0100","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":380.885,"flow":"663","amp":"200","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0100 to 0200","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":397.663,"flow":"663","amp":"200","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0200 to 0300","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":520.883,"flow":"706","amp":"200","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0300 to 0400","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":361.278,"flow":"666","amp":"200","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0400 to 0500","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":229.643,"flow":"450","amp":"200","spd":"77%","lvl":"Medium","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"Corn","hatch":"1+4","hn":1,"silo":"7","q":179.232,"flow":"679","amp":"200","spd":"77%","lvl":"Medium","op":"Oday","from":"05:51","to":"06:00","dt":9,"rem":"","cat":""},{"slot":"0600 to 0700","grain":"Corn","hatch":"4","hn":4,"silo":"7","q":33.602,"flow":"600","amp":"200","spd":"77%","lvl":"High","op":"Oday","from":"06:00","to":"06:51","dt":51,"rem":"","cat":""},{"slot":"0700 to 0800","grain":"Corn","hatch":"4","hn":4,"silo":"7","q":498.476,"flow":"722","amp":"200","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""}]},{"name":"Day 08","rows":[{"slot":"0800 to 0900","grain":"Corn","hatch":"4","hn":4,"silo":"7","q":246.408,"flow":"300","amp":"185","spd":"77%","lvl":"High","op":"Anas","from":"08:12","to":"09:00","dt":48,"rem":"Moving the equipment into the hatch + contractor delay","cat":"Other"},{"slot":"0900 to 1000","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":165.223,"flow":"150","amp":"160","spd":"77%","lvl":"Low","op":"Anas","from":"09:00","to":"09:06","dt":6,"rem":"Moving the equipment into the hatch + contractor delay","cat":"Other"},{"slot":"1000 to 1100","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":168.035,"flow":"480","amp":"170","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1100 to 1200","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":224.056,"flow":"350","amp":"170","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1200 to 1300","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":212.808,"flow":"300","amp":"165","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1300 to 1400","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":218.454,"flow":"290","amp":"165","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1400 to 1500","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":142.821,"flow":"180","amp":"150","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1500 to 1600","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":36.411,"flow":"50","amp":"95","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1600 to 1700","grain":"Corn","hatch":"1","hn":1,"silo":"7","q":8.386,"flow":"20","amp":"91","spd":"77%","lvl":"Low","op":"Anas","from":"16:58","to":"17:00","dt":2,"rem":"Complet Hatch 1 go to Hatch 4","cat":"Operation"},{"slot":"1700 to 1800","grain":"Corn","hatch":"4","hn":4,"silo":"7","q":263.294,"flow":"500","amp":"200","spd":"77%","lvl":"High","op":"Anas","from":"17:00","to":"17:16","dt":16,"rem":"Complet Hatch 1 go to Hatch 4","cat":"Operation"},{"slot":"1800 to 1900","grain":"Corn","hatch":"4","hn":4,"silo":"7","q":604.889,"flow":"650","amp":"210","spd":"77%","lvl":"High","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1900 to 2000","grain":"Corn","hatch":"4","hn":4,"silo":"7","q":546.097,"flow":"650","amp":"210","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2000 to 2100","grain":"Corn","hatch":"4","hn":4,"silo":"7","q":520.868,"flow":"650","amp":"210","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2100 to 2200","grain":"Corn","hatch":"4","hn":4,"silo":"7","q":411.669,"flow":"560","amp":"204","spd":"77%","lvl":"High","op":"Oday","from":"21:45","to":"22:00","dt":15,"rem":"Change From H4 to H2","cat":"Operation"},{"slot":"2200 to 2300","grain":"Corn","hatch":"2","hn":2,"silo":"7","q":369.625,"flow":"563","amp":"204","spd":"77%","lvl":"High","op":"Oday","from":"22:00","to":"22:04","dt":4,"rem":"Change From H4 to H3","cat":"Operation"},{"slot":"2300 to 2400","grain":"Corn","hatch":"2","hn":2,"silo":"7","q":582.493,"flow":"710","amp":"211","spd":"77%","lvl":"High","op":"Oday","from":"23:46","to":"00:00","dt":14,"rem":"Silo 7 Full Change to Silo 11","cat":"Operation"},{"slot":"2400 to 0100","grain":"Corn","hatch":"2","hn":2,"silo":"11+7","q":445.26,"flow":"633","amp":"220","spd":"79","lvl":"High","op":"Oday","from":"00:00","to":"00:01","dt":1,"rem":"Silo 7 Full Change to Silo 12","cat":"Operation"},{"slot":"0100 to 0200","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":649.68,"flow":"733","amp":"220","spd":"79%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0200 to 0300","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":548.892,"flow":"710","amp":"220","spd":"79%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0300 to 0400","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":372.464,"flow":"710","amp":"233","spd":"79%","lvl":"High","op":"Oday","from":"03:27","to":"03:48","dt":21,"rem":"Operator Break","cat":"Operation"},{"slot":"0400 to 0500","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":456.491,"flow":"633","amp":"211","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":509.691,"flow":"630","amp":"204","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0600 to 0700","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":442.431,"flow":"620","amp":"204","spd":"77%","lvl":"High","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0700 to 0800","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":397.659,"flow":"590","amp":"204","spd":"77%","lvl":"High","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""}]},{"name":"Day 09","rows":[{"slot":"0800 to 0900","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":154.041,"flow":"~340","amp":"188","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0900 to 1000","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":33.597,"flow":"~122","amp":"90","spd":"77%","lvl":"Low","op":"Anas","from":"09:26","to":"09:48","dt":22,"rem":"Change Hatch From H2 to H4","cat":"Operation"},{"slot":"1000 to 1100","grain":"Corn","hatch":"4","hn":4,"silo":"11","q":358.448,"flow":"~520","amp":"199","spd":"75% &50","lvl":"Medium","op":"Anas","from":"10:48","to":"11:00","dt":12,"rem":"Change Hatch From H4 to H2","cat":"Operation"},{"slot":"1100 to 1200","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":288.46,"flow":"~320","amp":"187","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1200 to 1300","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":459.274,"flow":"~580","amp":"206","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1300 to 1400","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":252.046,"flow":"~320","amp":"188","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1400 to 1500","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":243.646,"flow":"~320","amp":"188","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1500 to 1600","grain":"Corn","hatch":"2","hn":2,"silo":"11","q":212.814,"flow":"~320","amp":"188","spd":"77%","lvl":"Low","op":"Anas","from":"15:20","to":"15:33","dt":13,"rem":"S11 Full Change to S10","cat":"Operation"},{"slot":"1600 to 1700","grain":"Corn","hatch":"2","hn":2,"silo":"10","q":263.264,"flow":"~320","amp":"188","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1700 to 1800","grain":"Corn","hatch":"2","hn":2,"silo":"10","q":179.225,"flow":"~260","amp":"180","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1800 to 1900","grain":"Corn","hatch":"2","hn":2,"silo":"10","q":16.812,"flow":"~30","amp":"87","spd":"77%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1900 to 2000","grain":"Corn","hatch":"4","hn":4,"silo":"10","q":106.426,"flow":"~240","amp":"167","spd":"77%","lvl":"Low","op":"Oday","from":"19:07","to":"19:22","dt":15,"rem":"H2 its Done go to H4","cat":"Operation"},{"slot":"2000 to 2100","grain":"Corn","hatch":"4","hn":4,"silo":"10","q":280.057,"flow":"320","amp":"234","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2100 to 2200","grain":"Corn","hatch":"4","hn":4,"silo":"10","q":260.46,"flow":"350","amp":"230","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2200 to 2300","grain":"Corn","hatch":"4","hn":4,"silo":"10","q":187.632,"flow":"262","amp":"214","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2300 to 2400","grain":"Corn","hatch":"4","hn":4,"silo":"10","q":162.414,"flow":"180","amp":"191","spd":"77%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2400 to 0100","grain":"Corn","hatch":"4","hn":4,"silo":"10","q":8.412,"flow":"_","amp":"_","spd":"_","lvl":"Low","op":"Oday","from":"00:15","to":"01:19","dt":64,"rem":"Shovel Lowering in Hatch #4.(Opn)","cat":"Operation"},{"slot":"0100 to 0200","grain":"Corn","hatch":"4","hn":4,"silo":"10","q":168.025,"flow":"245","amp":"160","spd":"80%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0200 to 0300","grain":"Corn","hatch":"4","hn":4,"silo":"10","q":319.251,"flow":"378","amp":"165","spd":"80%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0300 to 0400","grain":"Corn","hatch":"4","hn":4,"silo":"10&11","q":344.46900000000005,"flow":"572","amp":"148","spd":"80%","lvl":"Low","op":"Oday","from":"03:23","to":"03:38","dt":15,"rem":"Silo #10 reached HL; Switched to Silo #11.(Opn)","cat":"Operation"},{"slot":"0400 to 0500","grain":"Corn","hatch":"4","hn":4,"silo":"11","q":305.26,"flow":"345","amp":"121","spd":"80%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"Corn","hatch":"4","hn":4,"silo":"11","q":313.689,"flow":"327","amp":"128","spd":"80%","lvl":"Low","op":"Oday","from":"04:25","to":"04:35","dt":10,"rem":"BE01 Breaker Tripped (Elc.)","cat":"Maintenance"},{"slot":"0600 to 0700","grain":"Corn","hatch":"4","hn":4,"silo":"11","q":260.442,"flow":"364","amp":"122","spd":"80%","lvl":"Low","op":"Oday","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0700 to 0800","grain":"Corn","hatch":"4","hn":4,"silo":"11","q":193.247,"flow":"135","amp":"99","spd":"80%","lvl":"Low","op":"Anas","from":"07:32","to":"07:49","dt":17,"rem":"Silo #11 reached HL; Switched to Silo #1.(Opn)","cat":"Operation"}]},{"name":"Day 10","rows":[{"slot":"0800 to 0900","grain":"Corn","hatch":"4","hn":4,"silo":"1","q":184.821,"flow":"~240","amp":"187","spd":"75%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0900 to 1000","grain":"Corn","hatch":"4","hn":4,"silo":"1&3","q":165.224,"flow":"~200","amp":"172","spd":"75%","lvl":"Low","op":"Anas","from":"09:07","to":"09:20","dt":13,"rem":"Silo1 Full Change to S3","cat":"Operation"},{"slot":"1000 to 1100","grain":"Corn","hatch":"4","hn":4,"silo":"3","q":47.605,"flow":"~60","amp":"90","spd":"75%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1100 to 1200","grain":"Corn","hatch":"4","hn":4,"silo":"3","q":11.194,"flow":"~15","amp":"~79","spd":"75%","lvl":"Low","op":"Anas","from":"","to":"","dt":0,"rem":"Completion of the ship","cat":""},{"slot":"1200 to 1300","grain":"Corn","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1300 to 1400","grain":"Corn","hatch":"4","hn":4,"silo":"3","q":5.594,"flow":"","amp":"","spd":"","lvl":"","op":"Anas","from":"","to":"","dt":0,"rem":"Cleaning the line of the product","cat":""},{"slot":"1400 to 1500","grain":"Corn","hatch":"4","hn":4,"silo":"3","q":11.69,"flow":"","amp":"","spd":"","lvl":"","op":"Anas","from":"","to":"","dt":0,"rem":"Cleaning the line of the product","cat":""},{"slot":"1500 to 1600","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1600 to 1700","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1700 to 1800","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1800 to 1900","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"1900 to 2000","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2000 to 2100","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2100 to 2200","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2200 to 2300","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2300 to 2400","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"2400 to 0100","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0100 to 0200","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0200 to 0300","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0300 to 0400","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0400 to 0500","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0500 to 0600","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0600 to 0700","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""},{"slot":"0700 to 0800","grain":"","hatch":"","hn":0,"silo":"","q":0,"flow":"","amp":"","spd":"","lvl":"","op":"","from":"","to":"","dt":0,"rem":"","cat":""}]}]}</script>
+<script>
+/* Workbook parser: turns the daily vessel report workbook (SheetJS workbook object) into plain data.
+   Shared by the dashboard page and the local build script. */
+function parseReport(XLSX, wb, fileName) {
+  const S = n => wb.Sheets[n];
+  const val = (ws, addr) => { const c = ws && ws[addr]; return c ? c.v : null; };
+  const num = v => (typeof v === 'number' && isFinite(v)) ? v : (typeof v === 'string' && v.trim() !== '' && !isNaN(+v) ? +v : null);
+  const str = v => v == null ? '' : String(v).trim();
+  const pad = n => String(n).padStart(2, '0');
+  // Excel serial -> 'YYYY-MM-DDTHH:MM' (naive local terminal time)
+  const serialToIso = s => {
+    const d = new Date(Math.round((s - 25569) * 86400000));
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+  };
+  const toIso = v => {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return serialToIso(v);
+    if (v instanceof Date) return serialToIso(v.getTime() / 86400000 + 25569);
+    const m = String(v).match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})(?:\D+(\d{1,2}):?(\d{2}))?/);
+    if (m) return m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]) + 'T' + pad(+(m[4] || 0)) + ':' + pad(+(m[5] || 0));
+    return null;
+  };
+  // time-of-day fraction from a cell (number serial, Date, or 'hh:mm')
+  const tod = v => {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return ((v % 1) + 1) % 1;
+    if (v instanceof Date) return ((v.getTime() / 86400000 + 25569) % 1 + 1) % 1;
+    const m = String(v).match(/(\d{1,2}):(\d{2})/);
+    return m ? ((+m[1]) * 60 + (+m[2])) / 1440 % 1 : null;
+  };
+
+  const setupName = wb.SheetNames.find(n => /voyage\s*setup/i.test(n));
+  if (!setupName) throw new Error('No Voyage Setup sheet found in this file');
+  const su = S(setupName);
+  // read setup by label in column A, so row moves don't break it
+  const lab = {};
+  const rng = XLSX.utils.decode_range(su['!ref']);
+  for (let r = rng.s.r; r <= rng.e.r; r++) {
+    const k = str(val(su, 'A' + (r + 1))).toLowerCase();
+    if (k) lab[k] = val(su, 'B' + (r + 1));
+  }
+  const get = re => { const k = Object.keys(lab).find(x => re.test(x)); return k ? lab[k] : null; };
+  const plan = [];
+  for (let h = 1; h <= 7; h++) plan.push(num(get(new RegExp('^hatch\\s*' + h + '\\s*planned'))));
+  const setup = {
+    vessel: str(get(/^vessel$/)), voyage: str(get(/^voyage$/)), product: str(get(/^product$/)),
+    firstDate: toIso(get(/first report date/)), start: toIso(get(/discharge start/)), end: toIso(get(/discharge end/)),
+    bl: num(get(/^b\/l quantity/)), plan
+  };
+  if (!setup.firstDate && setup.start) {
+    // report days run 08:00 to 08:00
+    const d = new Date(setup.start + ':00Z'); if (d.getUTCHours() < 8) d.setUTCDate(d.getUTCDate() - 1);
+    setup.firstDate = d.toISOString().slice(0, 10) + 'T08:00';
+  }
+  if (!setup.firstDate) throw new Error('Enter the First report date on the Voyage Setup sheet');
+  setup.firstDate = setup.firstDate.slice(0, 10);
+
+  const days = [];
+  wb.SheetNames.forEach(name => {
+    if (name === setupName) return;
+    const ws = S(name); if (!ws || !ws['!ref']) return;
+    let hdr = -1;
+    for (let r = 1; r <= 20; r++) if (/^hrs\.?$/i.test(str(val(ws, 'A' + r)))) { hdr = r; break; }
+    if (hdr < 0) return;
+    const rows = [];
+    for (let i = 0; i < 24; i++) {
+      const r = hdr + 2 + i;
+      const g = c => val(ws, c + r);
+      const q = num(g('E'));
+      const k = tod(g('K')), l = tod(g('L'));
+      const dt = (k != null && l != null) ? Math.round((((l - k) % 1) + 1) % 1 * 1440) : 0;
+      const hatchRaw = str(g('C'));
+      const hm = hatchRaw.match(/\d/);
+      const fmtT = t => { if (t == null) return ''; const m = Math.round(t * 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+      rows.push({
+        slot: str(g('A')), grain: str(g('B')), hatch: hatchRaw, hn: hm ? +hm[0] : 0, silo: str(g('D')),
+        q: q || 0, flow: str(g('F')), amp: str(g('G')), spd: typeof g('H') === 'number' && g('H') <= 1 ? Math.round(g('H') * 100) + '%' : str(g('H')),
+        lvl: str(g('I')), op: str(g('J')), from: fmtT(k), to: fmtT(l), dt, rem: str(g('N')), cat: str(g('T'))
+      });
+    }
+    days.push({ name, rows });
+  });
+  // keep days up to the last one that has any entry
+  let last = -1;
+  days.forEach((d, i) => { if (d.rows.some(r => r.q > 0 || r.dt > 0 || r.hatch)) last = i; });
+  return { v: 1, fileName: fileName || '', uploadedAt: new Date().toISOString(), setup, days: days.slice(0, last + 1) };
+}
+
+
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f0=x=>Math.round(x).toLocaleString('en-US');
+const f1=x=>(Math.round(x*10)/10).toLocaleString('en-US',{minimumFractionDigits:1});
+const f3=x=>x.toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
+const N=s=>'<span class="n">'+s+'</span>';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const pad=n=>String(n).padStart(2,'0');
+const ms=iso=>iso?Date.parse(iso.length<=10?iso+'T00:00:00Z':iso+':00Z'):NaN;
+const dD=t=>{const d=new Date(t);return d.getUTCDate()+' '+MON[d.getUTCMonth()]};
+const dT=t=>{const d=new Date(t);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
+const dW=t=>WD[new Date(t).getUTCDay()]+' '+dD(t);
+const hm=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h+'h '+pad(r)+'m'};
+const HC=['#2f6f9f','#d98e04','#7a5cc2','#c2410c','#0f8b8d','#8a6d3b','#4b5b6a'];
+const grainInfo=g=>{const s=(g||'').toLowerCase();
+ if(/corn|maize|ذر/.test(s))return{n:'Corn',c:'#e3a92b'};
+ if(/soy|صويا/.test(s))return{n:'Soybean meal',c:'#b5835a'};
+ if(/barley|شعير/.test(s))return{n:'Barley',c:'#cdb96a'};
+ if(/wheat|قمح/.test(s))return{n:'Wheat',c:'#d6b36a'};
+ return{n:g||'Cargo',c:'#e0a82e'}};
+const CATS=[['maintenance','Maintenance','#d6352b'],['operation','Operation','#2f6f9f'],['vessel','Vessel','#0f8b8d'],['weather','Weather','#7a5cc2'],['other','Other / ship side','#d98e04'],['','Unspecified','#8a96a0']];
+const cat=c=>{const k=(c||'').toLowerCase().trim();const f=CATS.find(x=>x[0]===k);return f?{k,n:f[1],c:f[2]}:{k,n:c,c:'#4b5b6a'}};
+
+function analyse(D){
+ const s=D.setup,t0=ms(s.firstDate)+8*3600e3;
+ const rows=[];D.days.forEach((d,di)=>d.rows.forEach((r,i)=>rows.push({...r,di,i,t:t0+(di*24+i)*3600e3})));
+ let li=-1;rows.forEach((r,i)=>{if(r.q>0||r.dt>0)li=i});
+ const R=rows.slice(0,li+1);
+ // fill a missing hatch number from the previous hour, switching at a "from hatch X to hatch Y" remark
+ const inf={};let curH=0;
+ R.forEach(r=>{if(r.hn){curH=r.hn;return}
+  if(r.q>0&&curH){r.hn=curH;r.inf=true;const k=r.di+'|'+curH;inf[k]=(inf[k]||0)+r.q}
+  const m=(r.rem||'').match(/from\s*(?:hatch\s*)?#?\s*h?(\d)\s*to\s*(?:hatch\s*)?#?\s*h?(\d)/i);if(m&&curH)curH=+m[2]});
+ const total=R.reduce((a,r)=>a+r.q,0);
+ const plan=s.plan.map(p=>p||0),planT=plan.reduce((a,b)=>a+b,0);
+ const bl=s.bl||planT;
+ let unas=0;const unasDays={};
+ const H=[...Array(7)].map(()=>({q:0,hrs:0,dt:0,g:{},silos:{},first:null,last:null}));
+ R.forEach(r=>{if(r.hn>=1&&r.hn<=7){const h=H[r.hn-1];if(r.q>0){h.q+=r.q;h.hrs++;h.dt+=r.dt;if(r.grain)h.g[r.grain]=(h.g[r.grain]||0)+r.q;const sk=siloKey(r.silo);h.silos[sk]=(h.silos[sk]||0)+r.q;if(h.first==null)h.first=r.t;h.last=r.t+3600e3}}else if(r.q>0){unas+=r.q;unasDays[r.di]=(unasDays[r.di]||0)+r.q}});
+ const used=[];for(let h=0;h<7;h++)if(plan[h]>0||H[h].q>0)used.push(h);
+ const hat=used.map(h=>{const x=H[h];const g=Object.entries(x.g).sort((a,b)=>b[1]-a[1])[0];const gi=grainInfo(g?g[0]:s.product);
+  return{h:h+1,plan:plan[h],done:x.q,bal:Math.max(plan[h]-x.q,0),over:x.q-plan[h],pct:plan[h]?x.q/plan[h]:0,g:gi,hrs:x.hrs,rate:x.q/Math.max(x.hrs-x.dt/60,0.01),silos:Object.entries(x.silos).sort((a,b)=>b[1]-a[1]).map(e=>e[0]).join(', '),first:x.first,last:x.last}});
+ const start=ms(s.start)||(R.find(r=>r.q>0)||{}).t||t0;
+ const endT=li>=0?rows[li].t+3600e3:t0;
+ const done=s.end?ms(s.end):null;
+ const upto=(done&&done<endT)?done:endT;
+ const elapsed=Math.max((upto-start)/3600e3,0.01);
+ const dtAll=R.reduce((a,r)=>a+r.dt,0);
+ const eff=Math.max(elapsed-dtAll/60,0.01);
+ const gross=total/elapsed,net=total/eff;
+ const bal=Math.max(bl-total,0);
+ const eta=done?null:(gross>0?endT+bal/gross*3600e3:null);
+ const lastQ=[...R].reverse().find(r=>r.q>0);
+ const last=R[R.length-1];
+ let status={k:'run',t:'In progress'};
+ if(done)status={k:'done',t:'Discharge complete'};
+ else if(last&&(last.q===0||last.dt>=45))status={k:'stop',t:'Stopped · '+cat(last.cat).n};
+ let cum=0;
+ const days=D.days.map((d,di)=>{const rr=d.rows;const day=rr.slice(0,12).reduce((a,r)=>a+r.q,0),night=rr.slice(12).reduce((a,r)=>a+r.q,0);const dtD=rr.slice(0,12).reduce((a,r)=>a+r.dt,0),dtN=rr.slice(12).reduce((a,r)=>a+r.dt,0);
+  const t=t0+di*86400e3;const ws=Math.max(t,start),we=Math.min(t+86400e3,upto);const span=Math.max((we-ws)/3600e3,0);const ef=Math.max(span-(dtD+dtN)/60,0);cum+=day+night;
+  return{di,t,day,night,q:day+night,dtD,dtN,dt:dtD+dtN,span,ef,rate:ef>0?(day+night)/ef:0,cum,name:d.name}});
+ const cats={};R.forEach(r=>{if(r.dt>0){const k=cat(r.cat).k;cats[k]=(cats[k]||0)+r.dt}});
+ const ev=[];let cur=null;
+ R.forEach((r,i)=>{if(r.dt<=0){cur=null;return}
+  const key=(r.rem||'').toLowerCase().replace(/\s+/g,' ').trim()+'|'+(r.cat||'').toLowerCase();
+  if(cur&&cur.key===key&&cur.idx===i-1){cur.dt+=r.dt;cur.idx=i;cur.to=r.to}
+  else{cur={key,idx:i,t:r.t,from:r.from,to:r.to,dt:r.dt,cat:r.cat,rem:r.rem,hatch:r.hatch||hatchBefore(R,i)};ev.push(cur)}});
+ const causes={};ev.forEach(e=>{const k=(e.rem||'').replace(/\s*\((elc|oth|mec)\.?\)\s*\.?$/i,'').trim()||'No reason recorded';const kk=k.toLowerCase();causes[kk]=causes[kk]||{t:k,m:0,n:0,cat:e.cat};causes[kk].m+=e.dt;causes[kk].n++});
+ const silos={};R.forEach(r=>{if(r.q<=0)return;const k=siloKey(r.silo);silos[k]=(silos[k]||0)+r.q});
+ const grains={};hat.forEach(h=>{grains[h.g.n]=h.g.c});
+ const notes=[];
+ if(s.bl&&Math.abs(s.bl-planT)>0.001)notes.push('Hatch B/L total is '+N(f3(planT))+' MT vs voyage B/L '+N(f3(s.bl))+' MT ('+N(f3(Math.abs(s.bl-planT)))+' MT difference).');
+ const infD={};Object.entries(inf).forEach(([k,q])=>{const [di,h]=k.split('|');(infD[di]=infD[di]||[]).push('H'+h+' '+f3(q)+' MT')});
+ Object.entries(infD).forEach(([di,a])=>notes.push('On '+dD(t0+di*86400e3)+' ('+esc(D.days[di].name)+') the hatch column is empty. The dashboard assigned those hours to the hatch worked the hour before, switching at the hatch-change remark: '+N(a.join(', '))+'. Enter the hatch numbers in the file to confirm.'));
+ Object.entries(unasDays).forEach(([di,q])=>notes.push(N(f3(q))+' MT on '+dD(t0+di*86400e3)+' ('+esc(D.days[di].name)+') have no hatch number, so they are left out of the hatch figures and the ship drawing.'));
+ const noSilo=R.filter(r=>r.q>0&&!(r.silo.match(/\d+/))).reduce((a,r)=>a+r.q,0);if(noSilo>0)notes.push(N(f3(noSilo))+' MT have no silo destination.');
+ const uncat=R.filter(r=>r.dt>0&&!cat(r.cat).k).reduce((a,r)=>a+r.dt,0);if(uncat)notes.push(N(uncat)+' min of stoppages have no recognised category.');
+ const norem=ev.filter(e=>!e.rem).length;if(norem)notes.push(N(norem)+' stoppages have no reason recorded.');
+ hat.forEach(h=>{if(h.plan&&h.over>1)notes.push('Hatch '+h.h+' is '+N(f0(h.over))+' MT over its planned quantity.')});
+ return{s,R,rows,total,bl,bal,hat,unas,start,endT,upto,elapsed,eff,dtAll,gross,net,eta,done,lastQ,last,status,days,cats,ev,causes,silos,grains,notes,t0};
+}
+function siloKey(s){const ns=[...new Set((String(s).match(/\d+/g)||[]))];return ns.length?ns.map(x=>'Silo '+x).join(' + '):'No silo'}
+function hatchBefore(R,i){for(let j=i;j>=0;j--)if(R[j].hatch)return R[j].hatch;return''}
+
+let A=null,cur=null,selDay=-1;
+function render(D){
+ A=analyse(D);const s=A.s;
+ const pct=A.bl?A.total/A.bl:0;
+ const st=$('status');st.className='pill'+(A.status.k==='stop'?' stop':A.status.k==='done'?' done':'');st.lastElementChild.textContent=A.status.t;
+ const prod=[...new Set(A.hat.map(h=>h.g.n))].join(' + ')||grainInfo(s.product).n;
+ $('meta').innerHTML=[['Vessel',s.vessel||'—',1],['Voyage',s.voyage||'Not specified'],['Cargo',prod.toUpperCase()],['Discharge start',dD(A.start)+' · '+dT(A.start)],['Discharge end',A.done?dD(A.done)+' · '+dT(A.done):'Not reported'],['Data through',A.R.length?dW(A.upto)+' · '+dT(A.upto)+' AST':'No readings']].map(m=>'<div class="'+(m[2]?'v1':'')+'"><small>'+m[0]+'</small><b>'+esc(m[1])+'</b></div>').join('');
+ $('title').textContent=A.done?'Discharge complete — '+f0(A.total)+' MT of '+prod.toLowerCase()+' ashore, '+(pct*100).toFixed(1)+'% of B/L':Math.round(pct*100)+'% of the '+prod.toLowerCase()+' cargo is ashore — '+f0(A.bal)+' MT still on board';
+ let lede='';
+ if(A.done)lede='Discharge completed '+esc(dW(A.done))+' at '+N(dT(A.done))+' AST after '+N(f0(A.elapsed))+' hours, '+N(f0(A.dtAll/60))+' of them stopped. Outturn is '+N(f3(Math.abs(A.bl-A.total)))+' MT '+(A.total<A.bl?'below':'above')+' the B/L quantity.';
+ else if(A.eta)lede='At the average rate since commencement ('+N(f0(A.gross*24))+' MT/day), discharge finishes around '+esc(dW(A.eta))+' '+N(dT(A.eta))+'.';
+ if(!A.done&&A.status.k==='stop'&&A.last&&A.last.rem)lede+=' Last reported hour: stopped — '+esc(A.last.rem)+'.';
+ $('lede').innerHTML=lede;
+ $('pct').textContent=(pct*100).toFixed(1)+'%';
+ $('pctOf').innerHTML=f0(A.total)+' / '+f0(A.bl)+' MT';
+ $('pctBar').style.width=Math.min(pct*100,100)+'%';
+
+ const active=!A.done&&A.lastQ?A.lastQ.hn:0;
+ $('holds').innerHTML=A.hat.map(h=>{const rem=h.plan?Math.max(0,Math.min(1,h.bal/h.plan)):0;
+  return '<div class="hold'+(h.h===active?' on':'')+'"><div class="crane"></div><div class="lid"></div><div class="cav"><div class="fill" style="--g:'+h.g.c+';height:'+(rem*100).toFixed(1)+'%"></div><div class="qtag">'+f0(h.bal)+' MT</div></div><div class="hname">H'+h.h+'</div></div>'}).join('');
+ $('hcards').innerHTML=A.hat.map(h=>'<div class="hc">'+esc(h.g.n)+'<b>'+(h.pct*100).toFixed(1)+'%</b>'+f0(h.done)+' / '+f0(h.plan)+'<div class="mb"><span style="width:'+Math.min(h.pct*100,100)+'%"></span></div></div>').join('');
+ $('legend').innerHTML=Object.entries(A.grains).map(([k,c])=>'<span><i style="background:'+c+'"></i>'+esc(k)+'</span>').join('')+'<span>Grain level in each hold = tonnage still on board.'+(A.unas>0?' '+f0(A.unas)+' MT were logged without a hatch number and are not counted in any hold.':'')+'</span>';
+
+ // notes
+ $('notes').hidden=!A.notes.length;
+ $('notes').innerHTML='<b>Check the source report</b><ol>'+A.notes.map(n=>'<li>'+n+'</li>').join('')+'</ol>';
+
+ const lastDay=A.days[A.days.length-1]||{q:0,t:A.t0};
+ const K=[
+  ['B/L quantity',f3(A.bl),'MT on the bill of lading'],
+  ['Total discharged',f3(A.total),(pct*100).toFixed(1)+'% of B/L'],
+  A.done?['Outturn vs B/L',(A.total<A.bl?'−':'+')+f3(Math.abs(A.bl-A.total)),'MT '+(A.total<A.bl?'short':'over')+' · '+((A.total-A.bl)/A.bl*100).toFixed(2)+'%']:['Remaining on board',f3(A.bal),((1-pct)*100).toFixed(1)+'% of B/L'],
+  ['Completion',(pct*100).toFixed(1)+'%',A.hat.filter(h=>h.bal<1&&h.plan).length+' of '+A.hat.length+' hatches empty'],
+  ['Average rate',f1(A.gross)+' MT/h',f1(A.net)+' MT/h net · '+f0(A.gross*24)+' MT/day'],
+  ['Total downtime',f0(A.dtAll)+' min',(A.dtAll/60/A.elapsed*100).toFixed(1)+'% of '+f0(A.elapsed)+' h elapsed',A.dtAll/60/A.elapsed>.25],
+  ['Last report day',f0(lastDay.q)+' MT',dD(lastDay.t)+' 08:00 → '+(A.upto<lastDay.t+86400e3?dD(A.upto)+' '+dT(A.upto):dD(lastDay.t+86400e3)+' 08:00')],
+  [A.done?'Completed':'Est. completion',A.done?dD(A.done):A.eta?dD(A.eta):'—',A.done?dT(A.done):A.eta?dT(A.eta)+' AST, at average rate':'']
+ ];
+ $('kpis').innerHTML=K.map(k=>'<div class="k'+(k[3]?' alert':'')+'"><small>'+k[0]+'</small><b class="n">'+esc(k[1])+'</b><span>'+esc(k[2])+'</span></div>').join('');
+
+ // daily chart
+ const mx=Math.max(1,...A.days.map(d=>d.q));
+ $('dchart').innerHTML=A.days.map(d=>'<div class="vcol" title="'+esc(dD(d.t))+': day '+f0(d.day)+' · night '+f0(d.night)+' MT"><div class="v n">'+f0(d.q)+'</div><div style="height:'+(d.night/mx*100)+'%;background:var(--night);border-radius:4px 4px 0 0"></div><div style="height:'+(d.day/mx*100)+'%;background:var(--blue)"></div></div>').join('');
+ $('dx').innerHTML=A.days.map(d=>'<div>'+esc(dD(d.t))+'</div>').join('');
+
+ // shift split
+ const tD=A.days.reduce((a,d)=>a+d.day,0),tN=A.days.reduce((a,d)=>a+d.night,0),dD_=A.days.reduce((a,d)=>a+d.dtD,0),dN=A.days.reduce((a,d)=>a+d.dtN,0),tt=Math.max(tD+tN,1);
+ $('shift').innerHTML='<div class="split"><div style="flex:'+tD+';background:var(--blue)">Day '+Math.round(tD/tt*100)+'%</div><div style="flex:'+tN+';background:var(--night)">Night '+Math.round(tN/tt*100)+'%</div></div>'+
+  '<table style="margin-top:12px"><thead><tr><th>Shift</th><th class="r">Discharged (MT)</th><th class="r">Downtime</th></tr></thead><tbody><tr><td>Day 08:00–20:00</td><td class="r n">'+f3(tD)+'</td><td class="r n">'+hm(dD_)+'</td></tr><tr><td>Night 20:00–08:00</td><td class="r n">'+f3(tN)+'</td><td class="r n">'+hm(dN)+'</td></tr></tbody></table>'+
+  '<div style="margin-top:14px">'+A.days.map(d=>'<div class="hb" style="grid-template-columns:56px minmax(0,1fr) 92px"><div style="font-size:13px">'+esc(dD(d.t))+'</div><div class="split" style="height:18px;margin:0;background:var(--line)">'+(d.q?'<div style="flex:'+d.day+';background:var(--blue)"></div><div style="flex:'+d.night+';background:var(--night)"></div>':'')+'</div><div class="n" style="font-size:13px;text-align:right">'+f0(d.day)+' / '+f0(d.night)+'</div></div>').join('')+'</div>';
+
+ // hourly
+ const HR=A.R.filter(r=>r.t>=A.start-3600e3),hmx=Math.max(1,...HR.map(r=>r.q));
+ $('hsub').textContent='MT per hour for all '+HR.length+' reported hours since commencement, coloured by hatch. Peak '+f1(hmx)+' MT/h. Red marks are stoppages.';
+ $('hchart').innerHTML=HR.map((r,i)=>'<div class="vcol" tabindex="0" data-i="'+i+'">'+(r.dt>0?'<div style="position:absolute;bottom:-7px;inset-inline:0;height:4px;background:var(--red);opacity:'+(0.35+Math.min(r.dt/60,1)*0.65).toFixed(2)+'"></div>':'')+'<div style="height:'+(r.q/hmx*100)+'%;background:'+(r.hn?HC[r.hn-1]:'#9aa5ad')+';border-radius:1px 1px 0 0"></div></div>').join('');
+ $('hx').innerHTML=HR.map(r=>{const d=new Date(r.t);return'<div style="overflow:visible">'+(d.getUTCHours()===8?esc(dD(r.t)):'')+'</div>'}).join('');
+ const hs=[...new Set(HR.map(r=>r.hn))].sort();
+ $('hkey').innerHTML=hs.map(h=>'<span><i style="background:'+(h?HC[h-1]:'#9aa5ad')+'"></i>'+(h?'Hatch '+h:'No hatch')+'</span>').join('');
+ const read=r=>{$('hread').innerHTML=esc(dW(r.t))+' '+N(dT(r.t)+'–'+dT(r.t+3600e3))+' · '+N(f3(r.q))+' MT'+(r.hatch?' · H'+esc(r.hatch):'')+(r.silo?' · silo '+esc(r.silo):'')+(r.flow?' · flow '+esc(r.flow):'')+(r.dt>0?' · <span style="color:var(--red)">'+r.dt+' min stopped</span>':'')};
+ if(HR.length)read(HR[HR.length-1]);
+ $('hchart').onmouseover=$('hchart').onfocusin=e=>{const c=e.target.closest('.vcol');if(c)read(HR[+c.dataset.i])};
+
+ // downtime
+ const tot=A.dtAll||1;
+ $('dtsub').innerHTML=N(f0(A.dtAll))+' min ('+hm(A.dtAll)+') in '+A.ev.length+' stoppages over '+N(f0(A.elapsed))+' h since commencement.';
+ $('dtcat').innerHTML=CATS.map(c=>{const m=A.cats[c[0]]||0;return'<div class="hb"><div>'+c[1]+'</div><div class="t"><span style="width:'+(m/tot*100)+'%;background:'+c[2]+'"></span></div><div class="n">'+f0(m)+' min · '+Math.round(m/tot*100)+'%</div></div>'}).join('');
+ const cs=Object.values(A.causes).sort((a,b)=>b.m-a.m).slice(0,6),cmx=Math.max(1,...cs.map(c=>c.m));
+ $('dtcause').innerHTML=cs.map(c=>'<div class="hb"><div style="font-size:13px">'+esc(c.t)+'</div><div class="t"><span style="width:'+(c.m/cmx*100)+'%;background:'+cat(c.cat).c+'"></span></div><div class="n">'+f0(c.m)+' min</div></div>').join('');
+
+ const sl=Object.entries(A.silos).sort((a,b)=>b[1]-a[1]),smx=Math.max(1,...sl.map(x=>x[1]));
+ $('silobars').innerHTML=sl.map(([k,q])=>'<div class="hb"><div>'+esc(k)+'</div><div class="t"><span style="width:'+(q/smx*100)+'%;background:var(--gold)"></span></div><div class="n">'+f0(q)+' MT</div></div>').join('');
+
+ // daily table
+ $('dtab').innerHTML='<thead><tr><th>Report day</th><th class="r">Day (MT)</th><th class="r">Night (MT)</th><th class="r">Total (MT)</th><th class="r">Cumulative (MT)</th><th class="r">Downtime</th><th class="r">Effective h</th><th class="r">Net rate MT/h</th></tr></thead><tbody>'+
+  A.days.map(d=>'<tr><td>'+esc(dW(d.t))+'</td><td class="r n">'+f3(d.day)+'</td><td class="r n">'+f3(d.night)+'</td><td class="r n"><b>'+f3(d.q)+'</b></td><td class="r n">'+f3(d.cum)+'</td><td class="r n">'+hm(d.dt)+'</td><td class="r n">'+f1(d.ef)+'</td><td class="r n">'+f1(d.rate)+'</td></tr>').join('')+
+  '</tbody><tfoot><tr><td>Total</td><td class="r n">'+f3(tD)+'</td><td class="r n">'+f3(tN)+'</td><td class="r n">'+f3(A.total)+'</td><td></td><td class="r n">'+hm(A.dtAll)+'</td><td class="r n">'+f1(A.eff)+'</td><td class="r n">'+f1(A.net)+'</td></tr></tfoot>';
+
+ // hatch table
+ $('htab').innerHTML='<thead><tr><th>Hatch</th><th>Cargo</th><th class="r">Planned (MT)</th><th class="r">Discharged (MT)</th><th class="r">Remaining (MT)</th><th style="width:26%">Progress</th></tr></thead><tbody>'+
+  A.hat.map(h=>'<tr><td><b>Hatch '+h.h+'</b>'+(h.h===active?' <span style="color:var(--blue);font-size:12px">● working</span>':'')+'</td><td>'+esc(h.g.n)+'</td><td class="r n">'+f3(h.plan)+'</td><td class="r n">'+f3(h.done)+'</td><td class="r n">'+f3(h.bal)+'</td><td><div style="display:flex;gap:8px;align-items:center"><div class="pb" style="flex:1"><span style="width:'+Math.min(h.pct*100,100)+'%;background:'+h.g.c+'"></span></div><span class="n">'+(h.pct*100).toFixed(1)+'%</span></div></td></tr>').join('')+
+  (A.unas>0?'<tr><td><b>No hatch entered</b></td><td>—</td><td class="r">—</td><td class="r n">'+f3(A.unas)+'</td><td class="r">—</td><td style="color:var(--red)">See “Check the source report”</td></tr>':'')+
+  '</tbody><tfoot><tr><td>Total</td><td></td><td class="r n">'+f3(A.bl)+'</td><td class="r n">'+f3(A.total)+'</td><td class="r n">'+f3(A.bal)+'</td><td class="n">'+(pct*100).toFixed(1)+'%</td></tr></tfoot>';
+ $('hdetail').innerHTML=A.hat.map(h=>'<div class="hk" style="--g:'+h.g.c+'"><h3>Hatch '+h.h+(h.h===active?' <span class="tag" style="background:var(--blue)">working</span>':h.bal<1&&h.plan?' <span class="tag" style="background:#3b7a57">empty</span>':'')+'</h3><div class="sub" style="margin:0">'+esc(h.g.n)+'</div>'+
+  '<div class="pb" style="margin-top:10px;height:10px"><span style="width:'+Math.min(h.pct*100,100)+'%;background:'+h.g.c+'"></span></div>'+
+  '<dl><dt>Planned</dt><dd class="n">'+f3(h.plan)+' MT</dd><dt>Discharged</dt><dd class="n">'+f3(h.done)+' MT</dd><dt>Remaining</dt><dd class="n">'+f3(h.bal)+' MT</dd><dt>Completion</dt><dd class="n">'+(h.pct*100).toFixed(1)+'%</dd><dt>Hours worked</dt><dd class="n">'+h.hrs+' h</dd><dt>Net rate</dt><dd class="n">'+(h.hrs?f1(h.rate)+' MT/h':'—')+'</dd><dt>First worked</dt><dd>'+(h.first?esc(dD(h.first)+' '+dT(h.first)):'—')+'</dd><dt>Last worked</dt><dd>'+(h.last?esc(dD(h.last)+' '+dT(h.last)):'—')+'</dd><dt>Silos fed</dt><dd>'+esc(h.silos||'—')+'</dd></dl></div>').join('');
+
+ // downtime log
+ const fc=$('fcat'),fv=fc.options.length?fc.value:'*';
+ fc.innerHTML='<option value="*">All categories</option>'+CATS.map(c=>'<option value="'+c[0]+'">'+c[1]+'</option>').join('');
+ fc.value=fv;
+ drawLog();
+
+ // hourly log
+ if(selDay<0||selDay>=D.days.length)selDay=D.days.length-1;
+ $('dsel').innerHTML=D.days.map((d,i)=>'<button data-d="'+i+'" class="'+(i===selDay?'on':'')+'">'+esc(dD(A.t0+i*86400e3))+'</button>').join('');
+ drawHourly(D);
+
+ $('foot').innerHTML='Source: '+esc(D.fileName||'Daily ship discharge report')+' · data loaded '+esc(new Date(D.uploadedAt).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}))+' AST · Yanbu Terminal, Saudi Arabia. Estimated completion uses the average rate since commencement, stoppages included.';
+}
+function drawLog(){
+ const f=$('fcat').value;const list=A.ev.filter(e=>f==='*'||cat(e.cat).k===f);
+ const tm=list.reduce((a,e)=>a+e.dt,0);
+ $('lsub').innerHTML=list.length+' of '+A.ev.length+' recorded stoppages · consecutive hours with the same reason are merged into one stoppage.';
+ $('ltab').innerHTML='<thead><tr><th>#</th><th>Date</th><th>Time out</th><th>Time in</th><th class="r">Duration (min)</th><th>Category</th><th>Reason</th><th>Hatch</th></tr></thead><tbody>'+
+  list.map((e,i)=>{const c=cat(e.cat);return'<tr><td class="n">'+pad(i+1)+'</td><td>'+esc(dD(e.t))+'</td><td class="n">'+esc(e.from||dT(e.t))+'</td><td class="n">'+esc(e.to||'—')+'</td><td class="r n"><b>'+e.dt+'</b></td><td><span class="tag" style="background:'+c.c+'">'+esc(c.n)+'</span></td><td>'+esc(e.rem||'—')+'</td><td>'+(e.hatch?'H'+esc(e.hatch):'—')+'</td></tr>'}).join('')+
+  '</tbody><tfoot><tr><td colspan="4">Total</td><td class="r n">'+tm+'</td><td colspan="3">'+list.length+' stoppages · '+hm(tm)+'</td></tr></tfoot>';
+}
+function drawHourly(D){
+ const d0=D.days[selDay];if(!d0)return;const d={name:d0.name,rows:A.rows.filter(r=>r.di===selDay)};
+ const cols=['Hours','Grain','Hatch','Silo','Qty (MT)','Flow rate (MT/h)','BE01 current (A)','S/U speed','Hatch level','Operator','Down from','Down to','Down (min)','Remarks','Category'];
+ const q=d.rows.reduce((a,r)=>a+r.q,0),dt=d.rows.reduce((a,r)=>a+r.dt,0);
+ $('otab').innerHTML='<thead><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+
+  d.rows.map(r=>'<tr><td class="n" style="white-space:nowrap">'+esc(r.slot)+'</td><td>'+esc(r.grain)+'</td><td>'+(r.hatch?esc(r.hatch):r.inf?'<i style="color:var(--mute)">'+r.hn+' (inferred)</i>':'')+'</td><td>'+esc(r.silo)+'</td><td class="r n">'+(r.q?f3(r.q):'')+'</td><td class="n">'+esc(r.flow)+'</td><td class="n">'+esc(r.amp)+'</td><td class="n">'+esc(r.spd)+'</td><td>'+esc(r.lvl)+'</td><td>'+esc(r.op)+'</td><td class="n">'+esc(r.from)+'</td><td class="n">'+esc(r.to)+'</td><td class="r n">'+(r.dt||'')+'</td><td>'+esc(r.rem)+'</td><td>'+(r.dt||r.cat?esc(r.cat||'—'):'')+'</td></tr>').join('')+
+  '</tbody><tfoot><tr><td colspan="4">Total · '+esc(d.name)+'</td><td class="r n">'+f3(q)+'</td><td colspan="7"></td><td class="r n">'+dt+'</td><td colspan="2"></td></tr></tfoot>';
+}
+$('fcat').onchange=drawLog;
+$('dsel').onclick=e=>{const b=e.target.closest('button');if(!b)return;selDay=+b.dataset.d;[...$('dsel').children].forEach(x=>x.classList.toggle('on',x===b));drawHourly(cur)};
+
+// routing
+const show=()=>{let h=location.hash.slice(1)||'overview';const view=h==='silos'?'overview':h;const ok=['overview','cargo','downtime','hourly'].includes(view)?view:'overview';
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+ok));
+ document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(h==='silos'?'silos':ok)));
+ if(h==='silos')setTimeout(()=>$('silos').scrollIntoView({block:'start'}),0)};
+addEventListener('hashchange',show);
+
+cur=JSON.parse($('seed').textContent);
+render(cur);show();
+
+// standalone: data.json beside the page replaces the built-in snapshot; ?edit shows the update tool
+(async()=>{try{const r=await fetch('data.json?'+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();if(d&&d.setup&&d.days){cur=d;render(cur)}}}catch(e){}})();
+let parsed=null;
+if(new URLSearchParams(location.search).has('edit'))$('openUpd').hidden=false;
+const dlg=$('dlg');
+$('openUpd').onclick=()=>{dlg.classList.add('open');$('file').focus()};
+$('cls').onclick=()=>dlg.classList.remove('open');
+dlg.onclick=e=>{if(e.target===dlg)dlg.classList.remove('open')};
+addEventListener('keydown',e=>{if(e.key==='Escape')dlg.classList.remove('open')});
+let xl=null;
+const loadXL=()=>xl||(xl=new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{xl=null;rej(new Error('Could not load the Excel reader. Check the connection and try again.'))};document.head.appendChild(s)}));
+$('file').onchange=async e=>{
+ const f=e.target.files[0];parsed=null;$('pub').disabled=true;if(!f)return;
+ $('prev').textContent='Reading the file…';
+ try{const X=await loadXL();const wb=X.read(await f.arrayBuffer(),{type:'array'});parsed=parseReport(X,wb,f.name);
+  const P=analyse(parsed);
+  $('prev').innerHTML='<b>'+esc(parsed.setup.vessel||'—')+'</b> · '+parsed.days.length+' report days · '+f0(P.total)+' of '+f0(P.bl)+' MT discharged ('+(P.total/P.bl*100).toFixed(1)+'%)'+(P.notes.length?'<br><span style="color:var(--red)">'+P.notes.length+' item(s) to check will show on the dashboard.</span>':'');
+  cur=parsed;render(cur);
+  $('pub').disabled=false;
+ }catch(err){$('prev').innerHTML='<span style="color:var(--red)">'+esc(err.message||'Could not read this file')+'</span>'}
+};
+$('pub').onclick=()=>{
+ if(!parsed)return;parsed.uploadedAt=new Date().toISOString();
+ const url=URL.createObjectURL(new Blob([JSON.stringify(parsed)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ $('prev').innerHTML='<span style="color:var(--blue)">data.json downloaded. Replace the old data.json in your site folder and upload the folder again.</span>';
+};
+}
+</script>
+</body>
+</html>
